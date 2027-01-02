@@ -1,0 +1,12 @@
+{
+ "version": "49ba729b9356",
+ "files": {
+  "index.js": "index.49ba729b9356.js",
+  "index.wasm": "index.49ba729b9356.wasm",
+  "index.pck": "index.49ba729b9356.pck",
+  "index.wasm.gz": "index.49ba729b9356.wasm.gz",
+  "index.pck.gz": "index.49ba729b9356.pck.gz",
+  "models.pck": "models.49ba729b9356.pck",
+  "models.pck.gz": "models.49ba729b9356.pck.gz"
+ }
+}

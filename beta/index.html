@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Оркестровые войны · Orchestra Wars</title>
+		<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #f6e7c8; background-color: #210a10; overflow: hidden; touch-action: none; font-family: 'Noto Sans', 'Segoe UI', Roboto, Arial, sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+
+/* ---- Theatrical loading stage (perf prototype) ---- */
+#ow-load { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+	background: radial-gradient(ellipse at 50% 30%, #5a1422 0%, #2a0b13 55%, #160509 100%); overflow: hidden; transition: opacity .35s ease; }
+#ow-load.ow-hide { opacity: 0; pointer-events: none; }
+.ow-curtain { position: absolute; top: 0; bottom: 0; width: 14vw; min-width: 48px;
+	background: repeating-linear-gradient(90deg, #6e0f1f 0 14px, #8d1629 14px 26px, #5a0b19 26px 34px);
+	box-shadow: inset 0 0 40px rgba(0,0,0,.6); }
+.ow-curtain.l { left: 0; border-right: 3px solid #d9a93a; }
+.ow-curtain.r { right: 0; border-left: 3px solid #d9a93a; }
+.ow-valance { position: absolute; left: 0; right: 0; top: 0; height: 9vh; min-height: 44px;
+	background: repeating-linear-gradient(90deg, #7c1224 0 28px, #9a1a2f 28px 52px);
+	border-bottom: 4px solid #e0b23f; border-radius: 0 0 0 0;
+	-webkit-mask: radial-gradient(26px 22px at 26px 100%, transparent 98%, #000 100%) 0 0 / 52px 100% repeat-x, linear-gradient(#000,#000);
+	-webkit-mask-composite: source-over; }
+.ow-spot { position: absolute; left: 50%; top: -10%; width: 120vw; height: 90vh; transform: translateX(-50%);
+	background: radial-gradient(ellipse at 50% 0%, rgba(255,226,150,.28) 0%, rgba(255,226,150,.08) 35%, transparent 65%); pointer-events: none; }
+#ow-card { position: relative; width: min(86vw, 520px); text-align: center; padding: 22px 20px 20px; border-radius: 20px;
+	background: linear-gradient(#3a1220, #260b14); border: 2px solid #e0b23f; box-shadow: 0 10px 0 #6b4a12, 0 18px 40px rgba(0,0,0,.55); }
+#ow-card h1 { margin: 0; font-size: clamp(26px, 6.4vw, 40px); line-height: 1.1; color: #ffd966; text-shadow: 0 3px 0 #6b3d0a, 0 0 18px rgba(255,200,80,.35); letter-spacing: .5px; }
+#ow-card .ow-sub { margin: 4px 0 14px; font-size: clamp(13px, 3.2vw, 16px); color: #dcc6a8; }
+.ow-notes { font-size: 26px; color: #f0c24d; display: inline-block; animation: ow-bob 1.2s ease-in-out infinite alternate; }
+@keyframes ow-bob { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-6px) rotate(6deg); } }
+#ow-bar { position: relative; height: 30px; border-radius: 16px; background: #140509; border: 2px solid #b98a2c; overflow: hidden; box-shadow: inset 0 3px 6px rgba(0,0,0,.7); }
+#ow-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; border-radius: 14px;
+	background: linear-gradient(180deg, #ffe28a 0%, #f0b93a 45%, #c98a1c 100%); transition: width .15s linear; }
+#ow-fill::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.18) 0 10px, transparent 10px 22px); animation: ow-stripes 1s linear infinite; }
+@keyframes ow-stripes { from { background-position: 0 0; } to { background-position: 24px 0; } }
+#ow-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; color: #fff6dc; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+#ow-stage { margin: 10px 0 2px; min-height: 1.4em; font-size: clamp(14px, 3.6vw, 17px); color: #f6e7c8; }
+#ow-mb { font-size: 13px; color: #c9b08e; }
+#ow-hint { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(224,178,63,.12); border: 1px dashed #b98a2c; font-size: clamp(13px, 3.4vw, 15px); line-height: 1.35; color: #ffe9b0; }
+#ow-tip { margin-top: 8px; font-size: 12.5px; color: #c9b08e; font-style: italic; }
+#ow-notice { display: none; margin-top: 12px; padding: 10px; border-radius: 10px; background: #5b1d2a; border: 1px solid #c0506a; white-space: pre-line; }
+#status { display: none !important; }
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+		<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+		<meta name="apple-mobile-web-app-capable" content="yes">
+	</head>
+	<body>
+		<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+		<noscript>Your browser does not support JavaScript.</noscript>
+
+		<div id="ow-load" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+			<div class="ow-spot"></div>
+			<div class="ow-curtain l"></div>
+			<div class="ow-curtain r"></div>
+			<div class="ow-valance"></div>
+			<div id="ow-card">
+				<div class="ow-notes">&#9835; &#9834; &#9839;</div>
+				<h1 id="ow-title">Оркестровые войны</h1>
+				<div class="ow-sub" id="ow-sub">Orchestra Wars · Chiến tranh dàn nhạc</div>
+				<div id="ow-bar"><div id="ow-fill"></div><div id="ow-pct">0%</div></div>
+				<div id="ow-stage"></div>
+				<div id="ow-mb"></div>
+				<div id="ow-hint"></div>
+				<div id="ow-tip"></div>
+				<div id="ow-notice"></div>
+			</div>
+		</div>
+		<!-- kept for engine compatibility (hidden) -->
+		<div id="status"><img id="status-splash" src="index.png" alt=""><progress id="status-progress"></progress><div id="status-notice"></div></div>
+
+		<!-- index.js is loaded by the inline loader after reading version.json (versioned file name) -->
+		<script>
+/* PERF_CONFIG */
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4935292,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const OW_PERF = {"precompressed": true, "suffix": ".gz", "format": "gzip", "serviceWorker": false, "version": "49ba729b9356"};
+		</script>
+		<script>
+(async function () {
+	const L = {
+		ru: { title: "Оркестровые войны", stages: ["Настраиваем инструменты…", "Рассаживаем оркестр…", "Дирижёр поднимает палочку…", "Занавес поднимается…"],
+			hint: "Первая загрузка может занять до минуты — оркестр настраивается. Не закрывайте страницу!",
+			hint2: "При следующем визите игра загрузится почти мгновенно.", tip: "Совет: добавьте игру на экран «Домой» — так удобнее играть.", mb: "МБ", cached: "Загружаем из памяти браузера…" },
+		en: { title: "Orchestra Wars", stages: ["Tuning the instruments…", "Seating the orchestra…", "The conductor raises the baton…", "Raising the curtain…"],
+			hint: "The first load can take up to a minute while the orchestra tunes up. Please keep this page open!",
+			hint2: "Next time the game will load almost instantly.", tip: "Tip: add the game to your Home Screen for easier play.", mb: "MB", cached: "Loading from browser storage…" },
+		vi: { title: "Chiến tranh dàn nhạc", stages: ["Đang lên dây nhạc cụ…", "Dàn nhạc đang vào chỗ…", "Nhạc trưởng giơ đũa chỉ huy…", "Màn sân khấu đang mở…"],
+			hint: "Lần tải đầu tiên có thể mất đến một phút — dàn nhạc đang chỉnh âm. Vui lòng không đóng trang!",
+			hint2: "Lần sau trò chơi sẽ tải gần như ngay lập tức.", tip: "Mẹo: thêm trò chơi vào Màn hình chính để chơi dễ hơn.", mb: "MB", cached: "Đang tải từ bộ nhớ trình duyệt…" },
+	};
+	// ONE language only. Saved game language (localStorage ow_settings_v4.lang, written by the game) wins;
+	// otherwise navigator.language: ru* -> ru, vi* -> vi, anything else -> en.
+	let lang = "";
+	try { const st = JSON.parse(localStorage.getItem("ow_settings_v4") || "{}"); if (["ru", "en", "vi"].includes(st.lang)) lang = st.lang; } catch (e) {}
+	if (!lang) { try { const ol = localStorage.getItem("ow_lang") || ""; if (["ru", "en", "vi"].includes(ol)) lang = ol; } catch (e) {} }
+	if (!lang) { const n = (navigator.language || "en").toLowerCase(); lang = n.startsWith("ru") ? "ru" : (n.startsWith("vi") ? "vi" : "en"); }
+	const T = L[lang];
+	const SUB = { ru: "Большой симфонический баттл", en: "The grand symphonic battle", vi: "Đại chiến giao hưởng" };
+	window.__owLoadLang = lang;
+
+	// ---------- version manifest (drives every file name, even when this html is stale) ----------
+	const nativeFetch0 = window.fetch.bind(window);
+	let MANIFEST = null;
+	try {
+		const mr = await nativeFetch0("version.json?t=" + Date.now(), { cache: "no-store" });
+		if (mr.ok) MANIFEST = await mr.json();
+	} catch (e) { console.warn("[ow] version.json unavailable, using built-in names", e); }
+	if (!MANIFEST || !MANIFEST.version) MANIFEST = { version: OW_PERF.version, files: {} };
+	const FILES = MANIFEST.files || {};
+	window.__owVersion = { manifest: MANIFEST.version, page: OW_PERF.version, reloaded: false };
+	// Single reload when the manifest is newer than the version this page was built with (guarded against loops).
+	if (MANIFEST.version !== OW_PERF.version) {
+		let guard = "";
+		try { guard = sessionStorage.getItem("ow_reload_for") || ""; } catch (e) {}
+		if (guard !== MANIFEST.version) {
+			try { sessionStorage.setItem("ow_reload_for", MANIFEST.version); } catch (e) {}
+			window.__owVersion.reloaded = true;
+			location.reload();
+			await new Promise(() => {});
+		}
+	}
+	// Map a logical file name (index.wasm, index.pck.gz, models.pck, index.js) to its versioned name.
+	function vname(n) { return FILES[n] || n; }
+	window.__owVName = vname;
+	await new Promise((resolve, reject) => {
+		const sc = document.createElement("script");
+		sc.src = vname("index.js");
+		sc.onload = resolve;
+		sc.onerror = () => { sc.onerror = null; sc.src = "index.js"; sc.onload = resolve; };
+		document.body.appendChild(sc);
+	});
+	const $ = (id) => document.getElementById(id);
+	$("ow-title").textContent = T.title;
+	$("ow-sub").textContent = SUB[lang];
+	document.documentElement.lang = lang;
+	$("ow-hint").textContent = T.hint;
+	$("ow-tip").textContent = OW_PERF.serviceWorker ? T.hint2 : T.tip;
+	$("ow-stage").textContent = T.stages[0];
+
+	// ---------- progress ----------
+	const sizes = GODOT_CONFIG.fileSizes || {};
+	const total = (sizes["index.wasm"] || 0) + (sizes["index.pck"] || 0);
+	let shown = 0, engineDone = false;
+	const prog = { wasm: 0, pck: 0 };
+	window.__owLoad = { t0: performance.now(), marks: {}, bytes: prog, precompressed: OW_PERF.precompressed };
+	function setPct(p) {
+		p = Math.max(shown, Math.min(100, p)); shown = p;
+		$("ow-fill").style.width = p.toFixed(1) + "%";
+		$("ow-pct").textContent = Math.floor(p) + "%";
+		$("ow-load").setAttribute("aria-valuenow", String(Math.floor(p)));
+		const st = p < 35 ? 0 : p < 80 ? 1 : p < 97 ? 2 : 3;
+		$("ow-stage").textContent = T.stages[st];
+	}
+	function refresh() {
+		const got = prog.wasm + prog.pck;
+		// downloads map to 0..92 %, engine start / first scene to 92..100 %
+		setPct(total ? 92 * Math.min(1, got / total) : 0);
+		$("ow-mb").textContent = (got / 1048576).toFixed(1) + " / " + (total / 1048576).toFixed(1) + " " + T.mb;
+	}
+	// fake creep from 92 to 99 while the engine compiles and builds the first scene
+	let creep = null;
+	function startCreep() { if (creep) return; creep = setInterval(() => { if (shown < 99) setPct(shown + 0.5); }, 250); }
+	window.__owLoadDone = function () {
+		engineDone = true; if (creep) clearInterval(creep);
+		setPct(100); window.__owLoad.marks.done = performance.now() - window.__owLoad.t0;
+		const el = $("ow-load"); el.classList.add("ow-hide"); setTimeout(() => el.remove(), 400);
+	};
+
+	// ---------- precompressed fetch ----------
+	const nativeFetchRaw = window.fetch.bind(window);
+	const nativeFetch = function (input, init) {
+		const url = typeof input === "string" ? input : (input && input.url) || "";
+		if (/(^|\/)models\.pck(\?.*)?$/.test(url) && FILES["models.pck"]) {
+			const mapped = url.replace(/models\.pck/, vname("models.pck"));
+			return nativeFetchRaw(mapped, Object.assign({}, init || {}, { cache: "reload" }));
+		}
+		return nativeFetchRaw(input, init);
+	};
+	const canDecompress = typeof DecompressionStream === "function";
+	function trackStream(stream, key, expected) {
+		const reader = stream.getReader();
+		return new ReadableStream({
+			pull(controller) {
+				return reader.read().then(({ done, value }) => {
+					if (done) { if (expected) prog[key] = expected; refresh(); if (prog.wasm + prog.pck >= total * 0.999) startCreep(); controller.close(); return; }
+					controller.enqueue(value);
+					prog[key] += value.byteLength; refresh();
+				});
+			},
+			cancel(r) { return reader.cancel(r); },
+		});
+	}
+	if (OW_PERF.precompressed && canDecompress) {
+		window.fetch = function (input, init) {
+			const url = typeof input === "string" ? input : (input && input.url) || "";
+			const m = url.match(/(^|\/)(index\.(wasm|pck))(\?.*)?$/);
+			if (!m) return nativeFetch(input, init);
+			const key = m[3];
+			const gzUrl = new URL(vname("index." + key + OW_PERF.suffix), new URL(".", location.href)).href;
+			return nativeFetch(gzUrl, { credentials: "same-origin", cache: "reload" }).then((r) => {
+				if (!r.ok || !r.body) throw new Error("gz missing " + r.status);
+				owStore(gzUrl, r);
+				const out = trackStream(r.body.pipeThrough(new DecompressionStream(OW_PERF.format)), key, sizes["index." + key]);
+				const h = { "Content-Type": key === "wasm" ? "application/wasm" : "application/octet-stream" };
+				if (sizes["index." + key]) h["Content-Length"] = String(sizes["index." + key]);
+				return new Response(out, { status: 200, headers: h });
+			}).catch((e) => {
+				console.warn("[ow] precompressed load failed, falling back to plain file:", e);
+				return nativeFetch(new URL(vname("index." + key), new URL(".", location.href)).href, { credentials: "same-origin", cache: "reload" });
+			});
+		};
+	} else {
+		// plain files: still show byte progress
+		window.fetch = function (input, init) {
+			const url = typeof input === "string" ? input : (input && input.url) || "";
+			const m = url.match(/(^|\/)index\.(wasm|pck)(\?.*)?$/);
+			if (!m) return nativeFetch(input, init);
+			const key = m[2];
+			const plainUrl = new URL(vname("index." + key), new URL(".", location.href)).href;
+			return nativeFetch(plainUrl, { credentials: "same-origin", cache: "reload" }).then((r) => {
+				if (!r.ok || !r.body) return r;
+				owStore(plainUrl, r);
+				return new Response(trackStream(r.body, key, sizes["index." + key]), { status: 200, headers: r.headers });
+			});
+		};
+	}
+
+	// Store the downloaded engine files in the versioned Cache Storage for instant repeat visits.
+	function owStore(u, resp) {
+		if (!OW_PERF.serviceWorker || !window.caches) return;
+		try { const c = resp.clone(); caches.open("ow-" + MANIFEST.version).then((cache) => cache.put(new URL(u, location.href).pathname, c)).catch(() => {}); } catch (e) {}
+	}
+
+	// ---------- engine start ----------
+	const engine = new Engine(GODOT_CONFIG);
+	window.__owEngine = engine; // perf: lazy pack writes its ArrayBuffer via engine.copyToFS (no base64)
+	function fail(err) {
+		console.error(err);
+		const n = $("ow-notice"); n.style.display = "block";
+		n.textContent = (err instanceof Error) ? err.message : String(err);
+	}
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		fail("The following features required to run Godot projects on the Web are missing:\n" + missing.join("\n"));
+	} else {
+		engine.startGame({ onProgress: function () {} }).then(() => {}, fail);
+		// The engine removes nothing of ours; we watch the game state and hide the overlay when the first screen is up.
+		const poll = setInterval(() => {
+			let s = null; try { s = window.__ow ? JSON.parse(window.__ow) : null; } catch (e) {}
+			if (s && s.screen) { clearInterval(poll); window.__owLoadDone(); }
+		}, 50);
+	}
+
+	// ---------- service worker ----------
+	if (!OW_PERF.serviceWorker && "serviceWorker" in navigator && location.protocol !== "file:") {
+		navigator.serviceWorker.getRegistrations().then((regs) => {
+			for (const r of regs) {
+				try {
+					const p = new URL(r.scope).pathname;
+					if (p === "/orkestr-wars/beta/" || p === "/orkestr-wars/beta") r.unregister().catch(() => {});
+				} catch (e) {}
+			}
+		}).catch(() => {});
+	}
+	if (OW_PERF.serviceWorker && "serviceWorker" in navigator && location.protocol !== "file:") {
+		const owRegisterSW = () => {
+			navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+				reg.update().catch(() => {});
+				// tell the active worker which version is current so it can drop caches of other versions
+				const send = () => { const w = reg.active || navigator.serviceWorker.controller; if (w) w.postMessage({ type: "ow-version", version: MANIFEST.version }); };
+				send(); navigator.serviceWorker.addEventListener("controllerchange", send);
+			}).catch((e) => console.warn("[ow] sw registration failed", e));
+		};
+		// the loader is async (manifest + versioned index.js), so the load event may already have fired
+		if (document.readyState === "complete") owRegisterSW(); else window.addEventListener("load", owRegisterSW);
+	}
+}());
+		</script>
+	</body>
+</html>
